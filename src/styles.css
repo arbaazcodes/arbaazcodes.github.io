@@ -5,9 +5,20 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-display: "Bricolage Grotesque", "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Geist", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+  /* Apple system type: SF Pro on Apple devices, self-hosted Inter elsewhere */
+  --font-display:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter Variable", "Inter",
+    "Segoe UI", system-ui, sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter Variable", "Inter",
+    "Segoe UI", system-ui, sans-serif;
+  --font-serif:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter Variable", "Inter",
+    "Segoe UI", system-ui, sans-serif;
+  /* Labels previously in mono now use the same Apple sans family */
+  --font-mono:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter Variable", "Inter",
+    "Segoe UI", system-ui, sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -112,8 +123,10 @@
     background-color: transparent; /* let fixed ambient-bg (z-index:-1) show through */
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-feature-settings: "ss01", "cv11";
+    letter-spacing: -0.011em;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     overflow-x: hidden;
   }
 
@@ -173,23 +186,30 @@
 
 @utility text-display {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  line-height: 0.95;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.07;
 }
 
+/* Apple-style eyebrow: short, coloured, sentence case */
 @utility text-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--color-muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--highlight);
 }
 
 @utility glass {
   background: color-mix(in oklab, var(--color-surface) 55%, transparent);
   backdrop-filter: blur(20px) saturate(140%);
   border: 1px solid color-mix(in oklab, var(--color-foreground) 8%, transparent);
+}
+
+@utility apple-glass {
+  background: color-mix(in oklab, var(--color-background) 72%, transparent);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 
 @utility glow-ring {
@@ -235,17 +255,6 @@
 
 .grain {
   position: relative;
-}
-.grain::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  opacity: 0.03;
-  contain: strict;
-  background-image: radial-gradient(currentColor 1px, transparent 1px);
-  background-size: 24px 24px;
 }
 
 @keyframes marquee {
@@ -369,123 +378,24 @@
 }
 
 /* ==========================================================================
-   Ambient mesh background — pure CSS (reference: pink SW + vivid blue NE)
-   - Fixed behind all content, base page stays #ffffff.
-   - Vivid blue anchored top-right, soft pink anchored bottom-left.
-   - Only transform is animated -> GPU-accelerated, 60 FPS.
+   Ambient background — static, paint-once radial wash (no blur filters,
+   no animation) in the same blue / pink brand accents as before.
    ========================================================================== */
 .ambient-bg {
   position: fixed;
   inset: 0;
   z-index: -1;
-  overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(180deg, #e5e7eb 0%, #eceef0 100%);
   contain: strict;
+  background:
+    radial-gradient(900px 700px at 100% 0%, rgba(77, 163, 255, 0.22), transparent 70%),
+    radial-gradient(900px 700px at 0% 100%, rgba(255, 184, 212, 0.28), transparent 70%),
+    var(--color-background);
 }
 .dark .ambient-bg {
-  background: oklch(0.26 0.004 250);
-}
-
-.ambient-bg .blob {
-  position: absolute;
-  border-radius: 50%;
-  will-change: transform;
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-}
-
-/* Vivid sky blue — top-right corner accent */
-.ambient-bg .blob1 {
-  width: 1200px;
-  height: 1200px;
-  top: -420px;
-  right: -420px;
-  background: radial-gradient(circle, #4da3ff 0%, rgba(77, 163, 255, 0.3) 30%, transparent 65%);
-  filter: blur(50px);
-  opacity: 0.5;
-  animation: ambient-float-1 65s ease-in-out infinite alternate;
-}
-
-/* Soft pink — bottom-left / center-left glow */
-.ambient-bg .blob2 {
-  width: 1200px;
-  height: 1200px;
-  bottom: -320px;
-  left: -380px;
-  background: radial-gradient(circle, #ffb8d4 0%, rgba(255, 184, 212, 0.3) 30%, transparent 65%);
-  filter: blur(50px);
-  opacity: 0.5;
-  animation: ambient-float-2 72s ease-in-out infinite alternate;
-}
-
-/* Blend halos to soften the transition into white */
-.ambient-bg .blob3 {
-  width: 900px;
-  height: 900px;
-  top: 15%;
-  right: 18%;
-  background: radial-gradient(circle, #bfdfff 0%, transparent 65%);
-  filter: blur(50px);
-  opacity: 0.35;
-  animation: ambient-float-3 58s ease-in-out infinite alternate;
-}
-
-.ambient-bg .blob4 {
-  width: 850px;
-  height: 850px;
-  bottom: 20%;
-  left: 15%;
-  background: radial-gradient(circle, #ffd4e5 0%, transparent 65%);
-  filter: blur(50px);
-  opacity: 0.4;
-  animation: ambient-float-4 68s ease-in-out infinite alternate;
-}
-
-/* Independent gentle drift — clouds-in-wind, no synchronized loop. */
-@keyframes ambient-float-1 {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(-60px, 50px, 0) scale(1.05) rotate(-2deg);
-  }
-  100% {
-    transform: translate3d(40px, -30px, 0) scale(1.02) rotate(1deg);
-  }
-}
-@keyframes ambient-float-2 {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(70px, -50px, 0) scale(1.06) rotate(2deg);
-  }
-  100% {
-    transform: translate3d(-40px, 40px, 0) scale(1.03) rotate(-1deg);
-  }
-}
-@keyframes ambient-float-3 {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(-40px, 60px, 0) scale(1.04) rotate(-1deg);
-  }
-  100% {
-    transform: translate3d(30px, -40px, 0) scale(1.02) rotate(1deg);
-  }
-}
-@keyframes ambient-float-4 {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(50px, -40px, 0) scale(1.05) rotate(1deg);
-  }
-  100% {
-    transform: translate3d(-30px, 50px, 0) scale(1.03) rotate(-1deg);
-  }
+  background:
+    radial-gradient(900px 700px at 100% 0%, rgba(77, 163, 255, 0.08), transparent 70%),
+    var(--color-background);
 }
 
 @keyframes float-slow {
@@ -514,7 +424,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ambient-bg .blob,
   .animate-float-slow,
   .animate-float-delay {
     animation: none !important;
@@ -523,9 +432,6 @@
 
 /* Mobile Performance Mode: freeze expensive background loops and isolate off-screen layouts */
 @media (max-width: 767px) {
-  .ambient-bg .blob {
-    animation: none !important;
-  }
   .animate-orb,
   .animate-shine,
   .pulse-ring,
@@ -542,5 +448,36 @@
   #contact {
     content-visibility: auto;
     contain-intrinsic-size: 1px 700px;
+  }
+}
+
+/* Soft light-grey gradient that slowly drifts — used wherever media loads or
+   a large card sits, so the site never flashes a black screen. */
+@keyframes light-drift {
+  0% {
+    background-position: 0% 30%;
+  }
+  50% {
+    background-position: 100% 70%;
+  }
+  100% {
+    background-position: 0% 30%;
+  }
+}
+.light-drift {
+  background-color: #eef0f3;
+  background-image:
+    radial-gradient(40% 60% at 85% 15%, rgba(77, 163, 255, 0.22), transparent 70%),
+    radial-gradient(40% 60% at 15% 85%, rgba(255, 184, 212, 0.26), transparent 70%),
+    linear-gradient(120deg, #f3f4f6, #e5e7eb 35%, #f8f9fa 55%, #e7e9ec 80%, #f3f4f6);
+  background-size:
+    100% 100%,
+    100% 100%,
+    300% 300%;
+  animation: light-drift 14s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .light-drift {
+    animation: none;
   }
 }

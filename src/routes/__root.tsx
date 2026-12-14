@@ -1,7 +1,6 @@
 import { Outlet, Link, createRootRoute, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AdaptiveCursor } from "../components/AdaptiveCursor";
 import { AmbientBackground } from "../components/AmbientBackground";
 
 function NotFoundComponent() {
@@ -74,7 +73,6 @@ function RootComponent() {
   return (
     <>
       <AmbientBackground />
-      <AdaptiveCursor />
       <Outlet />
     </>
   );

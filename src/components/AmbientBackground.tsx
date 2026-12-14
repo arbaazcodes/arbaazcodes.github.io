@@ -1,17 +1,9 @@
 /**
- * Ambient mesh background — pure CSS.
- * Fixed layer behind all content. No canvas / SVG / images / WebGL.
- * 4 independently animated radial-gradient blobs that blend softly.
+ * Ambient background — a single fixed, static gradient layer.
+ * Painted once; no blur filters or animation, so scrolling stays cheap.
  */
 export function AmbientBackground() {
-  return (
-    <div aria-hidden className="ambient-bg">
-      <span className="blob blob1" />
-      <span className="blob blob2" />
-      <span className="blob blob3" />
-      <span className="blob blob4" />
-    </div>
-  );
+  return <div aria-hidden className="ambient-bg" />;
 }
 
 export default AmbientBackground;

@@ -89,9 +89,7 @@ function AllDesignsPage() {
         );
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        setLightboxIndex((prev) =>
-          prev !== null ? (prev + 1) % filteredItems.length : null,
-        );
+        setLightboxIndex((prev) => (prev !== null ? (prev + 1) % filteredItems.length : null));
       }
     };
     window.addEventListener("keydown", onKey);
@@ -154,9 +152,7 @@ function AllDesignsPage() {
           <div className="flex items-center gap-2">
             <nav className="hidden md:flex items-center gap-1.5 lg:gap-2">
               {/* 1. ALL DESIGNS (Active state) */}
-              <span
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-foreground/30 bg-foreground/10 px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground shadow-sm"
-              >
+              <span className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-foreground/30 bg-foreground/10 px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground shadow-sm">
                 <Palette size={13} className="text-highlight" />
                 <span>All Designs</span>
               </span>
@@ -338,13 +334,7 @@ function AllDesignsPage() {
                 <span>Complete Archive</span>
               </div>
               <h1 className="text-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] text-foreground">
-                All{" "}
-                <em
-                  className="text-highlight italic"
-                  style={{ fontFamily: "'Instrument Serif', serif", fontWeight: 400 }}
-                >
-                  Designs
-                </em>
+                All <em className="text-highlight not-italic">Designs</em>
               </h1>
               <p className="mt-3 max-w-2xl text-sm sm:text-base leading-relaxed text-muted-foreground">
                 A complete visual archive of digital products, interfaces, brand systems, social

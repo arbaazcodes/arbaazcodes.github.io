@@ -1,7 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, useMotionValue, useSpring, useReducedMotion } from "motion/react";
 import { useRef, useState, type MouseEvent } from "react";
-import { ArrowLeft, Download, FileText, ExternalLink, Eye, Maximize2, Printer, Palette } from "lucide-react";
+import {
+  ArrowLeft,
+  Download,
+  FileText,
+  ExternalLink,
+  Eye,
+  Maximize2,
+  Printer,
+  Palette,
+} from "lucide-react";
 import resumePreview from "../assets/resume-preview.webp";
 
 export const RESUME_FILENAME = "Arbaaz-Resume.pdf";
@@ -23,8 +32,7 @@ export const Route = createFileRoute("/resume")({
       },
       {
         property: "og:description",
-        content:
-          "Resume of Arbaaz Khan — UI/UX Designer, Graphic Designer & Visual Designer.",
+        content: "Resume of Arbaaz Khan — UI/UX Designer, Graphic Designer & Visual Designer.",
       },
       { property: "og:image", content: resumePreview },
     ],
@@ -129,15 +137,15 @@ function ResumePage() {
           className="mb-14 grid gap-6 md:grid-cols-12 md:items-end"
         >
           <div className="md:col-span-7">
-            <p className="text-eyebrow mb-4">/ Curriculum vitae</p>
+            <p className="text-eyebrow mb-4">Curriculum vitae</p>
             <h1 className="text-display text-[clamp(2.5rem,8vw,6rem)]">
               Resume. <br />
               <span className="text-highlight">On one page.</span>
             </h1>
           </div>
           <p className="md:col-span-5 max-w-md text-base leading-relaxed text-muted-foreground">
-            A clean, direct overview — 4.5+ years of experience across UI/UX product design,
-            graphic design, and AI-assisted workflows. Preview it here or download the PDF.
+            A clean, direct overview — 4.5+ years of experience across UI/UX product design, graphic
+            design, and AI-assisted workflows. Preview it here or download the PDF.
           </p>
         </motion.div>
 
