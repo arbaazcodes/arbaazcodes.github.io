@@ -1,0 +1,9 @@
+out
+bundle
+node_modules
+__pycache__
+# filled by prepare.py
+public/*
+!public/portrait.webp
+!public/portrait_glow.webp
+!public/film.mp4

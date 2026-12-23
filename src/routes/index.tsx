@@ -1,8 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  lazy,
-  Suspense,
   useEffect,
   useRef,
   useState,
@@ -14,24 +12,19 @@ import {
   Sparkles,
   PenTool,
   Share2,
-  Printer,
   Layout,
   Smartphone,
   Film,
   Briefcase,
   Layers,
   Clapperboard,
-  Wrench,
   Building2,
-  MapPin,
   Download,
   MessageCircle,
   X,
   Play,
-  Plus,
   ArrowUpRight,
   Mail,
-  Linkedin,
   Instagram,
   Sun,
   Moon,
@@ -40,16 +33,12 @@ import {
   Menu,
   ChevronLeft,
   ChevronRight,
-  Hexagon,
-  MessageSquare,
   Network,
   Coffee,
   Atom,
   Heart,
   Send,
-  Bookmark,
   Maximize2,
-  ExternalLink,
   Youtube,
   Compass,
   Palette,
@@ -64,10 +53,21 @@ import {
   AlertCircle,
   Loader2,
   Phone,
-  Check,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { Reveal } from "@/components/reactbits/Reveal";
 import { CountUp } from "@/components/reactbits/CountUp";
+import { CampaignCard } from "@/components/portfolio/CampaignCard";
+import { CareerTimeline, type TimelineJob } from "@/components/portfolio/CareerTimeline";
+import { MotionShowcase } from "@/components/portfolio/MotionShowcase";
+import {
+  GraphicVisual,
+  InterfaceVisual,
+  MotionVisual,
+} from "@/components/portfolio/ServiceVisuals";
+import { CAMPAIGNS, WORDS, gridSrc, socialPosts, type Artwork } from "@/data/studio-work";
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -93,6 +93,7 @@ export const Route = createFileRoute("/")({
 
 const NAV = [
   { id: "intro", label: "Index" },
+  { id: "motion", label: "Reels & Teasers" },
   { id: "ai-videos", label: "AI Videos" },
   { id: "about", label: "About" },
   { id: "services", label: "Services" },
@@ -104,13 +105,14 @@ const NAV = [
 ];
 
 const TOP_LINKS: { id: string; label: string; route?: boolean }[] = [
+  { id: "motion", label: "Reels" },
   { id: "work", label: "Work" },
   { id: "all-designs", label: "All Designs", route: true },
   { id: "ai-videos", label: "AI Videos" },
+  { id: "videos", label: "Client Reels" },
   { id: "services", label: "Services" },
   { id: "about", label: "About" },
   { id: "experience", label: "Experience" },
-  { id: "videos", label: "Client Reels" },
   { id: "contact", label: "Contact" },
 ];
 
@@ -131,6 +133,9 @@ const SOCIALS = [
   { label: "Phone", href: "tel:+918527766839" },
 ];
 
+import showreelMp4 from "@/assets/showreel/showreel.mp4";
+import showreelMobileMp4 from "@/assets/showreel/showreel-mobile.mp4";
+import showreelPoster from "@/assets/showreel/showreel-poster.webp";
 import arbaazHero from "@/assets/arbaaz-hero.webp";
 
 // Real brochure PDFs → rasterized page images
@@ -590,9 +595,12 @@ export type VideoItem = {
   title: string;
   client: string;
   len: string;
-  category: "ai" | "corporate";
+  category: "ai" | "corporate" | "motion";
   tag?: string;
-  aspect?: "horizontal" | "vertical";
+  aspect?: "horizontal" | "vertical" | "portrait";
+  /** Self-hosted film. Without it, `id` is a YouTube id. */
+  src?: string;
+  poster?: string;
 };
 
 const AI_VIDEOS: VideoItem[] = [
@@ -999,16 +1007,21 @@ function Portfolio() {
       <main className="relative z-10 mx-auto max-w-[1120px] px-4 sm:px-6 pt-[52px]">
         <Hero />
         <ProofStrip />
+        <MotionShowcase
+          onOpen={(item, list) =>
+            setLightbox({ kind: "video", item, list, index: list.indexOf(item) })
+          }
+        />
         <Work
           onOpenImage={(item, list, index) => setLightbox({ kind: "image", item, list, index })}
           onOpenVideo={(item) => setLightbox({ kind: "video", item })}
         />
+        <AiVideosSection onOpen={(item) => setLightbox({ kind: "video", item })} />
+        <Videos onOpen={(item) => setLightbox({ kind: "video", item })} />
         <Services />
         <About />
         <Experience />
         <Skills />
-        <AiVideosSection onOpen={(item) => setLightbox({ kind: "video", item })} />
-        <Videos onOpen={(item) => setLightbox({ kind: "video", item })} />
         <Contact />
 
         <Footer />
@@ -1022,9 +1035,11 @@ function Portfolio() {
             onClose={() => setLightbox(null)}
             onNavigate={(dir) => {
               setLightbox((prev) => {
-                if (!prev || prev.kind !== "image" || !prev.list || prev.index == null) return prev;
+                if (!prev?.list || prev.index == null) return prev;
                 const next = (prev.index + dir + prev.list.length) % prev.list.length;
-                return { kind: "image", item: prev.list[next], list: prev.list, index: next };
+                return prev.kind === "image"
+                  ? { ...prev, item: prev.list[next], index: next }
+                  : { ...prev, item: (prev.list as VideoItem[])[next], index: next };
               });
             }}
           />
@@ -1148,7 +1163,10 @@ function Nav({ dark, setDark }: { dark: boolean; setDark: (v: boolean) => void }
             </span>
           </a>
 
-          <nav aria-label="Primary" className="hidden lg:flex items-center gap-7 text-[13px]">
+          <nav
+            aria-label="Primary"
+            className="hidden lg:flex items-center gap-3.5 xl:gap-7 text-[13px]"
+          >
             {TOP_LINKS.map((l) =>
               l.route ? (
                 <Link
@@ -1442,87 +1460,76 @@ function Placeholder({
 
 /* ---------- Hero ---------- */
 
-const socialAssets = import.meta.glob<string>("../assets/social/*.webp", {
-  eager: true,
-  import: "default",
-});
-
-const ShowreelPlayer = lazy(() => import("@/components/showreel/ShowreelPlayer"));
-
-const SHOWREEL_PROPS = {
-  portrait: arbaazHero,
-  web: [
-    portfolioAsset("89f4f8_ee57029d078240ca8c3c9e1ed40e7604~mv2.webp"),
-    portfolioAsset("89f4f8_6a0b4184fb1e475fb76eeffc8953ce23~mv2.webp"),
-  ],
-  mobile: [
-    "96b6d7c6da044e5e8020b3851cb9ed32",
-    "e97d8c214ec346d799428ddb6e0a8ba8",
-    "c067b70bc9d54813ba0f1483bd495c89",
-    "85f6f09987fa469ab6e7728662f9eb41",
-  ].map((h) => portfolioAsset(`89f4f8_${h}~mv2.webp`)),
-  social: [
-    "swiftams_ig_01",
-    "swiftams_ig_03",
-    "swiftams_ig_04",
-    "swiftams_ig_10",
-    "swiftams_ig_06",
-    "swiftams_ig_09",
-    "swiftams_ig_02",
-    "swiftams_ig_11",
-  ].map((n) => socialAssets[`../assets/social/${n}.webp`]),
-  print: [
-    "drive_swiftams_1.webp",
-    "drive_metropolia_1.webp",
-    "drive_edufinn_1.webp",
-    "drive_turku_1.webp",
-    "drive_swiftams_3.webp",
-  ].map(brochurePageUrl),
-  brand: [portfolioAsset("89f4f8_ca3694966e014708a64fce392f994256~mv2.webp")],
-};
-
+/**
+ * Hero film. Source lives in /showreel (Remotion); this is the rendered loop.
+ * The poster is its exact first frame, so playback starts without a flash.
+ * Browsers only autoplay muted video, so sound is opt-in through the button.
+ */
 function Showreel() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [mount, setMount] = useState(false);
+  const ref = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(true);
+  const heard = useRef(false);
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    // Defer the Remotion chunk until the hero text has painted.
+    const video = ref.current;
+    if (!video) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Play only while on screen; the poster stays if autoplay is blocked.
     const io = new IntersectionObserver(
       ([e]) => {
-        if (e.isIntersecting) {
-          setMount(true);
-          io.disconnect();
-        }
+        if (!e.isIntersecting) video.pause();
+        else if (!still || heard.current) video.play().catch(() => undefined);
       },
-      { rootMargin: "200px" },
+      { threshold: 0.15 },
     );
-    io.observe(el);
+    io.observe(video);
     return () => io.disconnect();
   }, []);
+
+  const toggleSound = () => {
+    const video = ref.current;
+    if (!video) return;
+    const next = !muted;
+    video.muted = next;
+    setMuted(next);
+    if (next) return;
+    // First time with sound: start over so music and picture open together.
+    if (!heard.current) video.currentTime = 0;
+    heard.current = true;
+    video.play().catch(() => undefined);
+  };
+
   return (
     <motion.div
-      ref={ref}
       initial={{ opacity: 0, y: 40, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.9, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-      className="profile-card relative mt-12 sm:mt-14 aspect-video w-full overflow-hidden rounded-[22px] sm:rounded-[32px] light-drift shadow-[0_40px_100px_-40px_rgba(0,0,0,0.45)]"
+      className="profile-card relative mt-10 aspect-video w-full overflow-hidden rounded-[22px] sm:rounded-[32px] light-drift shadow-[0_40px_100px_-40px_rgba(0,0,0,0.45)]"
     >
-      <img
-        src={SHOWREEL_PROPS.web[0]}
-        alt="Showreel of Arbaaz Khan's UI/UX, graphic design and motion work"
-        loading="eager"
-        fetchPriority="high"
-        decoding="async"
+      <video
+        ref={ref}
+        poster={showreelPoster}
+        muted={muted}
+        loop
+        playsInline
+        preload="auto"
+        disablePictureInPicture
+        aria-label="Showreel of Arbaaz Khan's UI/UX, graphic design and motion work"
         className="absolute inset-0 h-full w-full object-cover"
-      />
-      {mount && (
-        <Suspense fallback={null}>
-          <div className="absolute inset-0">
-            <ShowreelPlayer inputProps={SHOWREEL_PROPS} />
-          </div>
-        </Suspense>
-      )}
+      >
+        <source src={showreelMobileMp4} type="video/mp4" media="(max-width: 640px)" />
+        <source src={showreelMp4} type="video/mp4" />
+      </video>
+      <button
+        type="button"
+        onClick={toggleSound}
+        aria-label={muted ? "Play showreel with sound" : "Mute showreel"}
+        className="absolute bottom-0 left-0 flex min-h-11 min-w-11 items-center justify-center p-2 sm:p-5"
+      >
+        <span className="inline-flex h-8 items-center gap-2 rounded-full border border-black/10 bg-white/85 px-2 text-[13px] font-medium text-neutral-900 shadow-sm transition-colors duration-200 hover:bg-white sm:h-10 sm:px-4 sm:text-sm">
+          {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          <span className="hidden sm:inline">{muted ? "Play with sound" : "Sound on"}</span>
+        </span>
+      </button>
     </motion.div>
   );
 }
@@ -1531,7 +1538,7 @@ const HERO_ROLES = ["UI/UX Design", "Graphic Design", "AI Video & Motion"];
 
 function Hero() {
   return (
-    <section id="intro" className="relative pt-14 pb-10 sm:pt-20 sm:pb-14 md:pt-24 text-center">
+    <section id="intro" className="relative pt-12 pb-10 sm:pt-14 sm:pb-14 text-center">
       <div className="hero-content flex flex-col items-center">
         <motion.span
           initial={{ opacity: 0, y: 10 }}
@@ -1639,16 +1646,29 @@ function ProofStrip() {
   );
 }
 
-const ABOUT_CARDS = [
-  { key: "UI/UX Design", val: "Web · Mobile · SaaS / CRM", Icon: Layout },
-  { key: "Graphic Design", val: "Branding · Campaigns · Print", Icon: PenTool },
-  { key: "AI Video & Motion", val: "Reels · Promos · AI Production", Icon: Film },
-  { key: "Tools", val: "Figma · Photoshop · After Effects", Icon: Wrench },
-  { key: "Experience", val: "4+ Years · Design Practice", Icon: Briefcase },
-  { key: "Based In", val: "Gurugram, Haryana · India", Icon: MapPin },
-];
+const ABOUT_TOOLS = [figmaLogo, photoshopLogo, aftereffectsLogo];
+
+/** Local time in Gurugram, so visitors can see when a reply is likely. */
+function useIndiaTime() {
+  const [time, setTime] = useState("");
+  useEffect(() => {
+    const read = () =>
+      setTime(
+        new Intl.DateTimeFormat("en-IN", {
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone: "Asia/Kolkata",
+        }).format(new Date()),
+      );
+    read();
+    const t = window.setInterval(read, 20_000);
+    return () => window.clearInterval(t);
+  }, []);
+  return time;
+}
 
 function About() {
+  const time = useIndiaTime();
   return (
     <section id="about" className="pt-24 sm:pt-32">
       <p className="text-eyebrow">About</p>
@@ -1679,19 +1699,42 @@ function About() {
             and mobile for SwiftAMS and other digital products.
           </p>
 
-          <dl className="mt-8 grid grid-cols-2 sm:grid-cols-3 gap-px overflow-hidden rounded-[20px] border border-border bg-border">
-            {ABOUT_CARDS.map((c) => (
-              <div key={c.key} className="bg-background p-4">
-                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">
-                  <c.Icon size={12} />
-                  {c.key}
-                </dt>
-                <dd className="mt-1 text-sm sm:text-[15px] font-semibold text-foreground">
-                  {c.val}
-                </dd>
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="flex min-h-[150px] flex-col justify-between rounded-[24px] bg-muted p-5">
+              <p className="text-display text-5xl sm:text-6xl leading-none">
+                <CountUp end={4} decimals={0} />
+                <span className="text-highlight">+</span>
+              </p>
+              <p className="text-[15px] font-medium text-foreground">Years of design practice</p>
+            </div>
+            <div className="relative flex min-h-[150px] flex-col justify-between overflow-hidden rounded-[24px] light-drift p-5 text-neutral-900">
+              <span className="relative flex h-4 w-4 items-center justify-center">
+                <span className="absolute h-10 w-10 animate-ping rounded-full bg-[#12a150]/25 motion-reduce:hidden" />
+                <span className="h-4 w-4 rounded-full border-[3px] border-white bg-[#12a150] shadow" />
+              </span>
+              <p className="text-[15px] font-medium leading-snug">
+                Gurugram, India
+                <span className="block text-2xl font-bold tracking-[-0.02em] tabular-nums">
+                  {time || "\u00a0"}
+                </span>
+              </p>
+            </div>
+            <div className="col-span-2 flex items-center justify-between gap-4 rounded-[24px] bg-muted p-5">
+              <p className="text-[15px] font-medium text-foreground">
+                Figma · Photoshop · After Effects
+              </p>
+              <div className="flex -space-x-2">
+                {ABOUT_TOOLS.map((logo) => (
+                  <span
+                    key={logo}
+                    className="inline-flex h-12 w-12 items-center justify-center rounded-[14px] bg-white shadow-md ring-1 ring-black/5"
+                  >
+                    <img src={logo} alt="" className="h-7 w-7 object-contain" />
+                  </span>
+                ))}
               </div>
-            ))}
-          </dl>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1700,11 +1743,7 @@ function About() {
 
 /* ---------- Services / What I Do ---------- */
 
-const SERVICE_VISUALS = [
-  portfolioAsset("89f4f8_ee57029d078240ca8c3c9e1ed40e7604~mv2.webp"),
-  socialAssets["../assets/social/swiftams_ig_06.webp"],
-  videoThumbnail("LrMCGWSneo4"),
-];
+const SERVICE_ART = [InterfaceVisual, GraphicVisual, MotionVisual];
 
 function Services() {
   return (
@@ -1717,44 +1756,28 @@ function Services() {
       </Reveal>
 
       <div className="mt-10 sm:mt-12 grid gap-4 md:grid-cols-3">
-        {SERVICES.map((s, i) => (
-          <motion.article
-            key={s.no}
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-60px" }}
-            transition={{ duration: 0.7, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="group flex flex-col overflow-hidden rounded-[28px] border border-border bg-surface"
-          >
-            <div className="relative aspect-[16/10] overflow-hidden bg-muted">
-              <img
-                src={SERVICE_VISUALS[i]}
-                alt={s.title}
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <span className="absolute left-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/90 text-highlight backdrop-blur">
-                <s.Icon size={20} />
-              </span>
-            </div>
-            <div className="p-6 sm:p-7">
-              <h3 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{s.title}</h3>
-              <p className="mt-1 text-sm font-semibold text-highlight">{s.subtitle}</p>
-              <ul className="mt-5 flex flex-wrap gap-1.5">
-                {s.offerings.map((item) => (
-                  <li
-                    key={item}
-                    className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.05] px-2.5 py-1 text-[13px] text-foreground"
-                  >
-                    <Check size={12} className="text-highlight" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </motion.article>
-        ))}
+        {SERVICES.map((s, i) => {
+          const Art = SERVICE_ART[i];
+          return (
+            <motion.article
+              key={s.no}
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.7, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col overflow-hidden rounded-[28px] border border-border bg-surface"
+            >
+              <Art />
+              <div className="p-6 sm:p-7">
+                <h3 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{s.title}</h3>
+                <p className="mt-1 text-[15px] font-semibold text-highlight">{s.subtitle}</p>
+                <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+                  {s.offerings.join(", ")}
+                </p>
+              </div>
+            </motion.article>
+          );
+        })}
       </div>
     </section>
   );
@@ -1882,100 +1905,104 @@ const SKILL_TRACKS: SkillTrackData[] = [
   },
 ];
 
-function SkillTrack({
-  label,
-  index,
-  caption,
-  items,
-}: {
-  label: string;
-  index: string;
-  caption?: string;
-  items: SkillItem[];
-}) {
+/** Tools shown as an app grid: logos first, names underneath. */
+function ToolGrid({ label, items }: { label: string; items: SkillItem[] }) {
   return (
-    <div className="py-4 border-b border-border/40 last:border-b-0 space-y-2.5">
-      <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
-        <div className="flex items-center gap-2.5">
-          <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.08em] text-highlight font-semibold">
-            {index}
-          </span>
-          <span className="text-[15px] font-semibold text-foreground">{label}</span>
-        </div>
-        {caption && <p className="font-mono text-[10px] text-muted-foreground italic">{caption}</p>}
-      </div>
-
-      <div className="flex flex-wrap gap-2 pt-1">
-        {items.map((item, i) => {
-          const pillContent = (
-            <>
-              {item.logo ? (
-                <img
-                  src={item.logo}
-                  alt=""
-                  aria-hidden
-                  loading="lazy"
-                  className="h-4 w-4 shrink-0 rounded-sm object-contain"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).style.display = "none";
-                  }}
-                />
-              ) : item.icon ? (
-                <item.icon size={14} className="shrink-0 text-foreground/70" />
-              ) : (
-                <Sparkles size={13} className="shrink-0 text-highlight" />
-              )}
-              <span className="text-foreground">{item.name}</span>
-            </>
-          );
-
-          const pillClasses =
-            "inline-flex min-h-[34px] items-center gap-2 px-3 rounded-full border border-border bg-background text-[13px] font-medium transition-colors duration-200 hover:border-foreground/40";
-
-          return item.link ? (
-            <a
-              key={`${item.name}-${i}`}
-              href={item.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={pillClasses}
+    <div>
+      <h3 className="text-[17px] font-semibold text-foreground">{label}</h3>
+      <motion.ul
+        initial="h"
+        whileInView="s"
+        viewport={{ once: true, margin: "-60px" }}
+        variants={{ s: { transition: { staggerChildren: 0.04 } } }}
+        className="mt-6 grid grid-cols-4 gap-x-2 gap-y-6 sm:grid-cols-6 lg:grid-cols-4 xl:grid-cols-5"
+      >
+        {items.map((item) => {
+          const Icon = item.icon ?? Sparkles;
+          return (
+            <motion.li
+              key={item.name}
+              variants={{ h: { opacity: 0, scale: 0.6 }, s: { opacity: 1, scale: 1 } }}
+              transition={{ type: "spring", stiffness: 320, damping: 20 }}
             >
-              {pillContent}
-            </a>
-          ) : (
-            <span key={`${item.name}-${i}`} className={pillClasses}>
-              {pillContent}
-            </span>
+              <a
+                href={item.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex flex-col items-center gap-2 text-center"
+              >
+                <span className="inline-flex h-14 w-14 items-center justify-center overflow-hidden rounded-[16px] bg-white shadow-[0_10px_24px_-12px_rgba(0,0,0,0.35)] ring-1 ring-black/5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-hover:scale-105 sm:h-16 sm:w-16 sm:rounded-[18px]">
+                  {item.logo ? (
+                    <img
+                      src={item.logo}
+                      alt=""
+                      loading="lazy"
+                      className="h-8 w-8 object-contain sm:h-9 sm:w-9"
+                    />
+                  ) : (
+                    <Icon size={26} className="text-neutral-900" />
+                  )}
+                </span>
+                <span className="text-xs leading-tight text-muted-foreground group-hover:text-foreground">
+                  {item.name.replace("Adobe ", "").replace(" Dream Machine", "")}
+                </span>
+              </a>
+            </motion.li>
           );
         })}
+      </motion.ul>
+    </div>
+  );
+}
+
+/** One slow line of skills. The second copy only fills the loop. */
+function SkillRibbon({ items, reverse = false }: { items: SkillItem[]; reverse?: boolean }) {
+  return (
+    <div className="ribbon overflow-hidden" data-reverse={reverse || undefined}>
+      <div className="ribbon-track flex w-max">
+        {[false, true].map((copy) => (
+          <ul key={String(copy)} aria-hidden={copy || undefined} className="flex shrink-0">
+            {items.map((item) => {
+              const Icon = item.icon ?? Sparkles;
+              return (
+                <li
+                  key={item.name}
+                  className="mr-3 inline-flex h-12 items-center gap-2.5 whitespace-nowrap rounded-full bg-muted px-5 text-[15px] font-medium text-foreground"
+                >
+                  <Icon size={17} className="text-highlight" />
+                  {item.name}
+                </li>
+              );
+            })}
+          </ul>
+        ))}
       </div>
     </div>
   );
 }
 
 function Skills() {
+  const [design, ai, core, flow] = SKILL_TRACKS;
   return (
     <section id="skills" className="pt-24 sm:pt-32">
-      <div className="mb-8 sm:mb-10 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <p className="text-eyebrow mb-2 sm:mb-3">Skills & Tools</p>
-          <h2 className="mt-2 text-display text-[2.375rem] sm:text-5xl lg:text-[3.5rem]">
-            Product craft, <em className="text-highlight not-italic">design tools</em> &amp; AI
-            workflows.
-          </h2>
-        </div>
-      </div>
+      <Reveal>
+        <p className="text-eyebrow">Skills & Tools</p>
+        <h2 className="mt-2 max-w-3xl text-display text-[2.375rem] sm:text-5xl lg:text-[3.5rem]">
+          Product craft, <em className="text-highlight not-italic">design tools</em> &amp; AI
+          workflows.
+        </h2>
+      </Reveal>
 
-      <div className="rounded-[28px] border border-border bg-surface p-5 sm:p-7 md:p-8 space-y-1">
-        {SKILL_TRACKS.map((track, i) => (
-          <SkillTrack
-            key={track.id}
-            label={track.label}
-            index={String(i + 1).padStart(2, "0")}
-            caption={track.caption}
-            items={track.items}
-          />
+      <div className="mt-10 grid gap-4 sm:mt-12 lg:grid-cols-2">
+        {[design, ai].map((t) => (
+          <div key={t.id} className="rounded-[28px] border border-border bg-surface p-6 sm:p-8">
+            <ToolGrid label={t.label} items={t.items} />
+          </div>
         ))}
+      </div>
+      <div className="mt-6 space-y-3">
+        <SkillRibbon items={core.items} />
+        <SkillRibbon items={flow.items} reverse />
       </div>
     </section>
   );
@@ -1983,23 +2010,13 @@ function Skills() {
 
 /* ---------- Experience ---------- */
 
-type JobLink = { label: string; href: string };
-type Job = {
-  company: string;
-  role: string;
-  period: string;
-  chip?: string;
-  subtitle?: string;
-  summary: string;
-  Icon: ComponentType<{ className?: string; size?: number }>;
-  links?: JobLink[];
-};
-
-const EXPERIENCE: Job[] = [
+const EXPERIENCE: TimelineJob[] = [
   {
     company: "SwiftAMS (Study Abroad CRM)",
     role: "Visual & Graphic Designer",
     period: "2023 – Present",
+    from: 2023,
+    to: 2027,
     chip: "UI/UX · Product Design · Graphic Design",
     summary:
       "Primary UI/UX designer on a SaaS study-abroad CRM platform — designing CRM interfaces, dashboards, user flows, wireframes and interactive Figma prototypes for web and mobile (iOS & Android). Also designed brand identity, 150+ marketing creatives, promotional posters, event banners and product video content.",
@@ -2032,6 +2049,8 @@ const EXPERIENCE: Job[] = [
     company: "Edu Finn",
     role: "Contract Graphic Designer",
     period: "2025 – Present",
+    from: 2025,
+    to: 2027,
     chip: "Freelancing",
     summary:
       "Designed multi-page brochures, event standees, promotional posters, and social media ad creatives. Produced, edited, and sound-designed high-retention vertical reels, student testimonial films, and marketing video campaigns for European university programs.",
@@ -2045,6 +2064,8 @@ const EXPERIENCE: Job[] = [
     company: "Digital Cappuccino",
     role: "Creative Designer",
     period: "Jul 2024 – Dec 2024",
+    from: 2024.5,
+    to: 2025,
     chip: "Freelancing · 6 months",
     summary:
       "Designed high-converting ad banners, social media campaigns, promotional graphics, and brand assets. Managed creative direction and content calendars across multi-channel client accounts.",
@@ -2056,6 +2077,8 @@ const EXPERIENCE: Job[] = [
     role: "Administrative Coordinator",
     subtitle: "Administration & Management Office",
     period: "2021 – Jun 2023",
+    from: 2021,
+    to: 2023.5,
     chip: "2.5 yrs",
     summary:
       "K-12 campus office administration and student/parent lifecycle support. Managed confidential student records, documentation, and compliance files. Coordinated inter-departmental schedules, meetings, and major school events. Handled vendor follow-ups, inventory, and administrative logistics with daily cross-functional communication between leadership, faculty, and families.",
@@ -2065,6 +2088,8 @@ const EXPERIENCE: Job[] = [
     company: "Independent Projects",
     role: "UI/UX Designer & Graphic Artist",
     period: "2021",
+    from: 2021,
+    to: 2022,
     summary:
       "Designed web and mobile app interfaces, wireframes, and interactive prototypes. Produced promotional video edits, motion graphics, and distinctive brand identities for startups and creators.",
     Icon: Layers,
@@ -2082,61 +2107,7 @@ function Experience() {
         </h2>
       </div>
 
-      <ol className="mt-10 sm:mt-12 border-t border-border">
-        {EXPERIENCE.map((job) => (
-          <motion.li
-            key={job.company}
-            initial={{ opacity: 0, x: -24 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="grid gap-2 border-b border-border py-7 sm:py-8 md:grid-cols-[180px_1fr_auto] md:gap-8"
-          >
-            <p className="text-[15px] font-medium text-muted-foreground">{job.period}</p>
-            <div>
-              <h3 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-foreground">
-                {job.company}
-              </h3>
-              <p className="mt-0.5 text-base sm:text-[17px] font-semibold text-highlight">
-                {job.role}
-                {job.subtitle && (
-                  <span className="font-normal text-muted-foreground"> · {job.subtitle}</span>
-                )}
-              </p>
-              <details className="group/d mt-3 max-w-2xl">
-                <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-                  Details
-                  <ChevronRight size={14} className="transition-transform group-open/d:rotate-90" />
-                </summary>
-                <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
-                  {job.summary}
-                </p>
-              </details>
-              {job.links && job.links.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {job.links.map((l) => (
-                    <a
-                      key={l.href}
-                      href={l.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-muted px-3 text-xs font-medium text-foreground transition-colors hover:bg-foreground hover:text-background"
-                    >
-                      {l.label}
-                      <ArrowUpRight size={12} />
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-            {job.chip && (
-              <span className="h-fit w-fit rounded-full border border-border px-3 py-1.5 text-[13px] font-semibold text-foreground md:justify-self-end">
-                {job.chip}
-              </span>
-            )}
-          </motion.li>
-        ))}
-      </ol>
+      <CareerTimeline jobs={EXPERIENCE} />
     </section>
   );
 }
@@ -2213,18 +2184,10 @@ const CATEGORY_CONFIG: Record<
 
 /* ---------- Work: category-wise, uniform, fully visible ---------- */
 
-const socialList = (brand: "swiftams" | "edufinn") =>
-  Object.entries(socialAssets)
-    .filter(([k]) => k.includes(`/${brand}_ig_`))
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([, url], i) => ({
-      id: `${brand}-ig-${i + 1}`,
-      label: `${brand === "swiftams" ? "SwiftAMS" : "Edu Finn"} · Post ${String(i + 1).padStart(2, "0")}`,
-      category: "Social",
-      ratio: "aspect-[4/5]",
-      variant: 1 as const,
-      src: url,
-    }));
+const asGallery = (items: Artwork[], category: string, ratio: string): GalleryItem[] =>
+  items.map((a) => ({ ...a, category, ratio, variant: 1 as const }));
+
+const pick = (ids: string[]) => GALLERY.filter((g) => ids.includes(g.id));
 
 const brochureItems = (): GalleryItem[] =>
   BROCHURES.flatMap((b) =>
@@ -2248,7 +2211,30 @@ type WorkGroup = {
   /** How many to show in the "All" overview (full rows only). */
   preview: number;
 };
-type WorkCat = { key: string; label: string; groups: WorkGroup[] };
+/** Two shapes of post, each in its own rows, so every row stays aligned. */
+const socialGroups = (title: string, brand: "swiftams" | "edufinn", squares: string[]) => [
+  {
+    title,
+    items: asGallery(socialPosts(brand, "portrait"), "Social", "aspect-[4/5]"),
+    ratio: "aspect-[4/5]",
+    fit: "contain" as const,
+    cols: "grid-cols-2 sm:grid-cols-4",
+    preview: 4,
+  },
+  {
+    title: "",
+    items: [
+      ...asGallery(socialPosts(brand, "square"), "Social", "aspect-square"),
+      ...pick(squares),
+    ],
+    ratio: "aspect-square",
+    fit: "cover" as const,
+    cols: "grid-cols-2 sm:grid-cols-4",
+    preview: 4,
+  },
+];
+
+type WorkCat = { key: string; label: string; groups: WorkGroup[]; campaigns?: boolean };
 
 const byCat = (c: string) => GALLERY.filter((g) => g.category === c);
 
@@ -2276,25 +2262,26 @@ const WORK_CATS: WorkCat[] = [
     ],
   },
   {
+    key: "campaigns",
+    label: "Campaigns",
+    campaigns: true,
+    groups: [
+      {
+        title: "Word of the Day",
+        items: asGallery(WORDS, "Posters", "aspect-[4/5]"),
+        ratio: "aspect-[4/5]",
+        fit: "cover",
+        cols: "grid-cols-2 sm:grid-cols-4 lg:grid-cols-5",
+        preview: 10,
+      },
+    ],
+  },
+  {
     key: "social",
     label: "Social Media",
     groups: [
-      {
-        title: "SwiftAMS",
-        items: [...socialList("swiftams"), ...GALLERY.filter((g) => /^s\d|^ss/.test(g.id))],
-        ratio: "aspect-[4/5]",
-        fit: "contain",
-        cols: "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5",
-        preview: 10,
-      },
-      {
-        title: "Edu Finn",
-        items: [...socialList("edufinn"), ...GALLERY.filter((g) => g.id.startsWith("se"))],
-        ratio: "aspect-[4/5]",
-        fit: "contain",
-        cols: "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5",
-        preview: 10,
-      },
+      ...socialGroups("SwiftAMS", "swiftams", ["s1", "s2", "ss1", "ss2", "ss3", "ss4", "ss5"]),
+      ...socialGroups("Edu Finn", "edufinn", ["s4", "s5", "s6", "se1", "se2", "se3", "se4", "se5"]),
     ],
   },
   {
@@ -2360,7 +2347,7 @@ function WorkTile({
       aria-label={`Open ${item.label}`}
     >
       <img
-        src={item.src}
+        src={gridSrc(item.src)}
         alt={item.label}
         loading="lazy"
         decoding="async"
@@ -2460,17 +2447,44 @@ function Work({
                   </button>
                 </div>
               )}
-              {cat.groups.map((g) => {
+              {cat.campaigns && (
+                <div className="swipe-row grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+                  {CAMPAIGNS.map((c, i) => (
+                    <motion.div
+                      key={c.id}
+                      initial={{ opacity: 0, y: 40 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, margin: "-40px" }}
+                      transition={{
+                        duration: 0.7,
+                        delay: (i % 3) * 0.08,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                    >
+                      <CampaignCard
+                        campaign={c}
+                        index={i}
+                        onOpen={(slides, at) => {
+                          const list = asGallery(slides, "Campaign", "aspect-[4/5]");
+                          onOpenImage(list[at], list, at);
+                        }}
+                      />
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+              {cat.groups.map((g, gi) => {
                 const shown = active === "all" ? g.items.slice(0, g.preview) : g.items;
                 return (
-                  <div key={g.title}>
-                    <p className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-muted-foreground">
-                      {g.title}
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-                        {g.items.length}
-                      </span>
-                    </p>
-                    <div className={`grid gap-3 sm:gap-4 ${g.cols}`}>
+                  <div key={`${g.title}-${gi}`} className={g.title ? "" : "!mt-3 sm:!mt-4"}>
+                    {g.title && (
+                      <p className="mb-4 text-[15px] font-semibold text-muted-foreground">
+                        {g.title}
+                      </p>
+                    )}
+                    <div
+                      className={`grid gap-3 sm:gap-4 ${g.cols} ${active === "all" ? "swipe-row" : ""}`}
+                    >
                       {shown.map((item, i) => (
                         <WorkTile
                           key={item.id}
@@ -2493,651 +2507,255 @@ function Work({
   );
 }
 
-function AiVideosSection({ onOpen }: { onOpen: (v: VideoItem) => void }) {
-  const [inlinePlayingId, setInlinePlayingId] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
+/** Thumbnail first: tap to play in place, or open the large view. */
+function FilmCard({
+  video,
+  index,
+  playing,
+  onPlay,
+  onStop,
+  onOpen,
+}: {
+  video: VideoItem;
+  index: number;
+  playing: boolean;
+  onPlay: () => void;
+  onStop: () => void;
+  onOpen: () => void;
+}) {
+  const vertical = video.aspect === "vertical";
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 32 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.6, delay: (index % 6) * 0.05, ease: [0.22, 1, 0.36, 1] }}
+      className="group"
+    >
+      <div
+        className={`relative overflow-hidden rounded-[20px] light-drift shadow-[0_20px_50px_-34px_rgba(0,0,0,0.5)] ${
+          vertical ? "aspect-[9/16]" : "aspect-video"
+        }`}
+      >
+        {playing ? (
+          <>
+            <iframe
+              src={`https://www.youtube.com/embed/${video.id}?autoplay=1&rel=0`}
+              title={video.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="absolute inset-0 h-full w-full border-0"
+            />
+            <button
+              type="button"
+              onClick={onStop}
+              aria-label={`Stop ${video.title}`}
+              className="absolute right-2 top-2 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow-md hover:bg-white"
+            >
+              <X size={16} />
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={onPlay}
+            aria-label={`Play ${video.title}`}
+            className="absolute inset-0 block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-highlight"
+          >
+            <img
+              src={videoThumbnail(video.id)}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+            />
+            <span className="absolute bottom-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow-md transition-transform duration-300 group-hover:scale-110">
+              <Play size={16} className="translate-x-px fill-current" />
+            </span>
+          </button>
+        )}
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-1 pl-1">
+        <p className="min-w-0 text-[15px] font-semibold leading-snug text-foreground">
+          <span className="line-clamp-1">{video.title}</span>
+          <span className="block truncate text-[13px] font-normal text-muted-foreground">
+            {video.client} · {video.len}
+          </span>
+        </p>
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Open ${video.title} in large view`}
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <Maximize2 size={15} />
+        </button>
+      </div>
+    </motion.div>
+  );
+}
 
-  const visibleVideos = showAll ? AI_VIDEOS : AI_VIDEOS.slice(0, 6);
+function ShowAll({
+  open,
+  label,
+  onToggle,
+}: {
+  open: boolean;
+  label: string;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="mt-10 flex justify-center">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="inline-flex min-h-[44px] items-center rounded-full bg-muted px-6 text-[15px] font-medium text-foreground transition-colors hover:bg-foreground hover:text-background"
+      >
+        {open ? "Show fewer" : label}
+      </button>
+    </div>
+  );
+}
+
+function AiVideosSection({ onOpen }: { onOpen: (v: VideoItem) => void }) {
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? AI_VIDEOS : AI_VIDEOS.slice(0, 6);
 
   return (
     <section id="ai-videos" className="pt-24 sm:pt-32">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ duration: 0.6 }}
-        className="mx-auto mb-12 max-w-3xl text-center"
-      >
-        <p className="text-eyebrow mb-2">Generative AI & Motion Direction</p>
-        <h2 className="text-display text-[2.375rem] sm:text-5xl lg:text-[3.5rem] text-foreground">
-          AI Video <span className="text-highlight">Lab</span>
+      <Reveal>
+        <p className="text-eyebrow">Generative AI & Motion Direction</p>
+        <h2 className="mt-2 text-display text-[2.375rem] sm:text-5xl lg:text-[3.5rem]">
+          AI Video <span className="text-highlight">Lab</span>.
         </h2>
-        <p className="mt-3 text-[15px] font-medium text-foreground/80">
-          15 Speculative Commercials · 3D Product Reels · Automotive Cinematics
-        </p>
-      </motion.div>
+      </Reveal>
 
-      <div className="mb-10 flex items-center justify-center gap-4">
-        <span className="h-px w-10 bg-border" />
-        <h3 className="font-display text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-foreground">
-          Curated <span className="text-highlight">AI Films</span>
-        </h3>
-        <span className="h-px w-10 bg-border" />
-        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
-          {String(AI_VIDEOS.length).padStart(2, "0")} videos
-        </span>
-      </div>
-
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {visibleVideos.map((v, i) => {
-          const isPlayingInline = inlinePlayingId === v.id;
-
-          return (
-            <motion.div
-              key={v.id}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.5, delay: (i % 6) * 0.05 }}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card transition-all duration-300 hover:border-border hover:shadow-[0_20px_60px_-24px_rgba(0,0,0,0.35)]"
-            >
-              {/* Media container */}
-              <div className="relative aspect-video w-full overflow-hidden light-drift">
-                {isPlayingInline ? (
-                  <div className="relative h-full w-full">
-                    <iframe
-                      src={`https://www.youtube.com/embed/${v.id}?autoplay=1&rel=0`}
-                      title={v.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      className="absolute inset-0 h-full w-full border-0"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setInlinePlayingId(null)}
-                      className="absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-full bg-black/80 px-2.5 py-1 text-[10px] font-mono text-white backdrop-blur hover:bg-black"
-                      title="Stop inline playback"
-                    >
-                      <X size={12} />
-                      <span>Stop</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div
-                    onClick={() => setInlinePlayingId(v.id)}
-                    className="group/thumb relative h-full w-full cursor-pointer"
-                  >
-                    <img
-                      src={videoThumbnail(v.id)}
-                      alt={v.title}
-                      loading="lazy"
-                      className="absolute inset-0 h-full w-full object-cover grayscale-[15%] transition-all duration-700 group-hover/thumb:scale-105 group-hover/thumb:grayscale-0"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-
-                    {/* Centered Play Pill */}
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="relative inline-flex h-13 w-13 items-center justify-center rounded-full bg-white/95 text-black shadow-lg transition-transform duration-300 group-hover/thumb:scale-110">
-                        <Play size={20} className="translate-x-0.5 fill-black" />
-                        <span className="pulse-ring absolute inset-0 rounded-full" />
-                      </span>
-                    </div>
-
-                    {/* Overlay Badges */}
-                    <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3.5 text-white">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] backdrop-blur">
-                        <Sparkles size={10} className="text-highlight" />
-                        <span>{v.client}</span>
-                      </span>
-                      <span className="rounded-full bg-black/60 px-2.5 py-1 font-mono text-[10px] tabular-nums backdrop-blur">
-                        {v.len}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Card Meta & Action Bar */}
-              <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
-                <div>
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className="rounded-md border border-border bg-foreground/5 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-highlight">
-                      AI Film
-                    </span>
-                    {v.tag && (
-                      <span className="truncate font-mono text-[10px] text-muted-foreground">
-                        {v.tag}
-                      </span>
-                    )}
-                  </div>
-                  <h4 className="font-display text-[15px] font-semibold leading-snug text-foreground line-clamp-2">
-                    {v.title}
-                  </h4>
-                </div>
-
-                {/* Card Action Controls: Play Inline, Full View, Download / HD */}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3 text-xs">
-                  <div className="flex items-center gap-1.5">
-                    {isPlayingInline ? (
-                      <button
-                        type="button"
-                        onClick={() => setInlinePlayingId(null)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-foreground/5"
-                      >
-                        <X size={12} />
-                        <span>Stop</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setInlinePlayingId(v.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-foreground/5"
-                        title="Play directly on page"
-                      >
-                        <Play size={11} className="fill-current" />
-                        <span>Play</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => onOpen(v)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-foreground/5"
-                      title="Open full cinema view"
-                    >
-                      <Maximize2 size={11} />
-                      <span>Full View</span>
-                    </button>
-                  </div>
-
-                  <a
-                    href={`https://www.youtube.com/watch?v=${v.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground transition hover:text-foreground"
-                    title="Download / Watch HD on YouTube"
-                  >
-                    <Download size={11} />
-                    <span>Download / HD</span>
-                  </a>
-                </div>
-              </div>
-            </motion.div>
-          );
-        })}
+      <div className="mt-10 grid gap-x-5 gap-y-8 sm:mt-12 sm:grid-cols-2 lg:grid-cols-3">
+        {shown.map((v, i) => (
+          <FilmCard
+            key={v.id}
+            video={v}
+            index={i}
+            playing={playing === v.id}
+            onPlay={() => setPlaying(v.id)}
+            onStop={() => setPlaying(null)}
+            onOpen={() => onOpen(v)}
+          />
+        ))}
       </div>
 
       {AI_VIDEOS.length > 6 && (
-        <div className="mt-10 flex justify-center">
-          <button
-            type="button"
-            onClick={() => setShowAll(!showAll)}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border/80 bg-card px-6 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground transition-all hover:bg-foreground/10 hover:border-foreground/40 shadow-sm"
-          >
-            {showAll ? "Show fewer AI films" : `Show all ${AI_VIDEOS.length} AI films`}
-          </button>
-        </div>
+        <ShowAll
+          open={showAll}
+          label={`Show all ${AI_VIDEOS.length} AI films`}
+          onToggle={() => setShowAll(!showAll)}
+        />
       )}
     </section>
   );
 }
 
-/* ---------- Corporate & Client Reels ---------- */
+/* ---------- Client reels and films ---------- */
 
-/* ---------- Corporate & Client Reels & Shorts ---------- */
+const CLIENT_FILTERS = [
+  { key: "all", label: "All" },
+  { key: "Edu Finn", label: "Edu Finn" },
+  { key: "Swift AMS", label: "SwiftAMS" },
+];
+
+const CHANNELS = [
+  { label: "@EduFinn", href: "https://www.youtube.com/@EduFinn" },
+  { label: "@SwiftAMS", href: "https://www.youtube.com/@SwiftAMS" },
+];
 
 function Videos({ onOpen }: { onOpen: (v: VideoItem) => void }) {
-  const [activeFilter, setActiveFilter] = useState<
-    "all" | "reels" | "films" | "edufinn" | "swiftams"
-  >("all");
-  const [inlinePlayingId, setInlinePlayingId] = useState<string | null>(null);
-  const [showAllReels, setShowAllReels] = useState(false);
-
-  const displayedReels =
-    activeFilter === "swiftams"
-      ? CORPORATE_REELS.filter((r) => r.client === "Swift AMS")
-      : activeFilter === "edufinn"
-        ? CORPORATE_REELS.filter((r) => r.client === "Edu Finn")
-        : activeFilter === "films"
-          ? []
-          : CORPORATE_REELS;
-
-  const visibleReels = showAllReels ? displayedReels : displayedReels.slice(0, 6);
-
-  const displayedFilms =
-    activeFilter === "swiftams"
-      ? CORPORATE_FILMS.filter((f) => f.client === "Swift AMS")
-      : activeFilter === "edufinn"
-        ? CORPORATE_FILMS.filter((f) => f.client === "Edu Finn")
-        : activeFilter === "reels"
-          ? []
-          : CORPORATE_FILMS;
-
-  const totalCount = displayedReels.length + displayedFilms.length;
+  const [filter, setFilter] = useState("all");
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const of = (list: VideoItem[]) => list.filter((v) => filter === "all" || v.client === filter);
+  const reels = of(CORPORATE_REELS);
+  const films = of(CORPORATE_FILMS);
+  const card = (v: VideoItem, i: number) => (
+    <FilmCard
+      key={v.id}
+      video={v}
+      index={i}
+      playing={playing === v.id}
+      onPlay={() => setPlaying(v.id)}
+      onStop={() => setPlaying(null)}
+      onOpen={() => onOpen(v)}
+    />
+  );
 
   return (
     <section id="videos" className="pt-24 sm:pt-32">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ duration: 0.6 }}
-        className="mx-auto mb-12 max-w-3xl text-center"
-      >
-        <p className="text-eyebrow mb-2">Motion Direction & Production</p>
-        <h2 className="text-display text-[2.375rem] sm:text-5xl lg:text-[3.5rem] text-foreground">
-          Corporate <span className="text-highlight">Reels</span>
+      <Reveal>
+        <p className="text-eyebrow">Motion Direction & Production</p>
+        <h2 className="mt-2 text-display text-[2.375rem] sm:text-5xl lg:text-[3.5rem]">
+          Corporate <span className="text-highlight">Reels</span>.
         </h2>
-        <p className="mt-3 text-[15px] font-medium text-foreground/80">
-          Vertical Reels (9:16) · Founder Stories · Product Video Promos
-        </p>
+      </Reveal>
 
-        {/* Official Channel Links */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <a
-            href="https://www.youtube.com/@EduFinn"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="card-white inline-flex items-center gap-2 rounded-full border border-border/70 px-4 py-2 text-xs font-medium text-foreground transition-all hover:bg-foreground/5 hover:border-foreground/40"
-          >
-            <Youtube size={15} className="text-red-600" />
-            <span>@EduFinn on YouTube</span>
-            <ExternalLink size={12} className="text-muted-foreground" />
-          </a>
-          <a
-            href="https://www.youtube.com/@SwiftAMS"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="card-white inline-flex items-center gap-2 rounded-full border border-border/70 px-4 py-2 text-xs font-medium text-foreground transition-all hover:bg-foreground/5 hover:border-foreground/40"
-          >
-            <Youtube size={15} className="text-red-600" />
-            <span>@SwiftAMS on YouTube</span>
-            <ExternalLink size={12} className="text-muted-foreground" />
-          </a>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <div
+          role="tablist"
+          aria-label="Filter client films"
+          className="inline-flex gap-0.5 rounded-full bg-muted p-1"
+        >
+          {CLIENT_FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              role="tab"
+              aria-selected={filter === f.key}
+              onClick={() => {
+                setFilter(f.key);
+                setPlaying(null);
+              }}
+              className={`min-h-[36px] rounded-full px-4 text-sm font-medium transition-colors ${
+                filter === f.key
+                  ? "bg-background text-foreground shadow-[0_1px_4px_rgba(0,0,0,0.12)]"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
-
-        {/* Filter Navigation Tabs */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveFilter("all");
-              setInlinePlayingId(null);
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all ${
-              activeFilter === "all"
-                ? "bg-foreground text-background shadow-md"
-                : "border border-border/70 bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground"
-            }`}
-          >
-            <span>All Work ({CORPORATE_VIDEOS.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveFilter("reels");
-              setInlinePlayingId(null);
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all ${
-              activeFilter === "reels"
-                ? "bg-foreground text-background shadow-md"
-                : "border border-border/70 bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground"
-            }`}
-          >
-            <Smartphone size={13} />
-            <span>Vertical Reels · 9:16 ({CORPORATE_REELS.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveFilter("films");
-              setInlinePlayingId(null);
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all ${
-              activeFilter === "films"
-                ? "bg-foreground text-background shadow-md"
-                : "border border-border/70 bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground"
-            }`}
-          >
-            <Film size={13} />
-            <span>Landscape Films · 16:9 ({CORPORATE_FILMS.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveFilter("edufinn");
-              setInlinePlayingId(null);
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all ${
-              activeFilter === "edufinn"
-                ? "bg-foreground text-background shadow-md"
-                : "border border-border/70 bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground"
-            }`}
-          >
-            <span>Edu Finn</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveFilter("swiftams");
-              setInlinePlayingId(null);
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all ${
-              activeFilter === "swiftams"
-                ? "bg-foreground text-background shadow-md"
-                : "border border-border/70 bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground"
-            }`}
-          >
-            <span>Swift AMS</span>
-          </button>
+        <div className="flex gap-5">
+          {CHANNELS.map((c) => (
+            <a
+              key={c.href}
+              href={c.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-foreground hover:text-highlight"
+            >
+              <Youtube size={17} className="text-red-600" />
+              {c.label}
+            </a>
+          ))}
         </div>
-      </motion.div>
+      </div>
 
-      {/* Part 1: Vertical Reels & Shorts (9:16) */}
-      {displayedReels.length > 0 && (
-        <div className="mb-16">
-          <div className="mb-8 flex items-center justify-between border-b border-border/50 pb-4">
-            <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground/5 text-foreground">
-                <Smartphone size={14} />
-              </span>
-              <div>
-                <h4 className="font-display text-lg font-bold text-foreground sm:text-xl">
-                  Vertical Reels & Shorts
-                </h4>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Format 9:16 · Mobile Social Content
-                </p>
-              </div>
-            </div>
-            <span className="rounded-full border border-border bg-card px-2.5 py-1 font-mono text-[10px] text-muted-foreground">
-              {displayedReels.length} Reels
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {visibleReels.map((v, i) => {
-              const isPlayingInline = inlinePlayingId === v.id;
-
-              return (
-                <motion.div
-                  key={v.id}
-                  initial={{ opacity: 0, y: 25 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-30px" }}
-                  transition={{ duration: 0.4, delay: (i % 6) * 0.04 }}
-                  className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card transition-all duration-300 hover:border-border hover:shadow-xl"
-                >
-                  {/* Vertical 9:16 Media Viewport */}
-                  <div className="relative aspect-[9/16] w-full overflow-hidden light-drift">
-                    {isPlayingInline ? (
-                      <div className="relative h-full w-full">
-                        <iframe
-                          src={`https://www.youtube.com/embed/${v.id}?autoplay=1&rel=0`}
-                          title={v.title}
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                          className="absolute inset-0 h-full w-full border-0"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setInlinePlayingId(null)}
-                          className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 rounded-full bg-black/80 px-2 py-0.5 text-[9px] font-mono text-white backdrop-blur hover:bg-black"
-                          title="Stop inline playback"
-                        >
-                          <X size={11} />
-                          <span>Stop</span>
-                        </button>
-                      </div>
-                    ) : (
-                      <div
-                        onClick={() => setInlinePlayingId(v.id)}
-                        className="group/thumb relative h-full w-full cursor-pointer"
-                      >
-                        <img
-                          src={videoThumbnail(v.id)}
-                          alt={v.title}
-                          loading="lazy"
-                          className="absolute inset-0 h-full w-full object-cover grayscale-[10%] transition-transform duration-500 group-hover/thumb:scale-105 group-hover/thumb:grayscale-0"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-black/40" />
-
-                        {/* Centered Play Button */}
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-black shadow-lg transition-transform duration-300 group-hover/thumb:scale-110">
-                            <Play size={16} className="translate-x-0.5 fill-black" />
-                          </span>
-                        </div>
-
-                        {/* Top Badges */}
-                        <div className="absolute inset-x-0 top-0 flex items-start justify-between p-2.5 text-white">
-                          <span className="rounded bg-black/70 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider backdrop-blur">
-                            {v.client}
-                          </span>
-                          <span className="rounded bg-black/70 px-1.5 py-0.5 font-mono text-[9px] tabular-nums backdrop-blur">
-                            {v.len}
-                          </span>
-                        </div>
-
-                        {/* Bottom Info inside the Reel viewport */}
-                        <div className="absolute inset-x-0 bottom-0 p-3 text-white">
-                          <span className="mb-1 inline-block rounded bg-foreground/20 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-zinc-300 backdrop-blur">
-                            Short / Reel
-                          </span>
-                          <p className="font-display text-xs font-semibold leading-snug line-clamp-2 drop-shadow">
-                            {v.title}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Reel Action Buttons */}
-                  <div className="flex items-center justify-between gap-1 border-t border-border/50 p-2.5 text-xs bg-surface/50">
-                    <button
-                      type="button"
-                      onClick={() => onOpen(v)}
-                      className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[10px] font-medium text-foreground hover:bg-foreground/5"
-                      title="Open full theater view"
-                    >
-                      <Maximize2 size={10} />
-                      <span>Full</span>
-                    </button>
-
-                    <a
-                      href={`https://www.youtube.com/shorts/${v.id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-wider text-muted-foreground transition hover:text-foreground"
-                      title="Watch Short on YouTube"
-                    >
-                      <span>Short</span>
-                      <ExternalLink size={10} />
-                    </a>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-
-          {displayedReels.length > 6 && (
-            <div className="mt-6 flex justify-center">
-              <button
-                type="button"
-                onClick={() => setShowAllReels(!showAllReels)}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-border/80 bg-card px-5 py-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-foreground transition-all hover:bg-foreground/10 hover:border-foreground/40 shadow-sm"
-              >
-                {showAllReels ? "Show fewer reels" : `Show all ${displayedReels.length} reels`}
-              </button>
-            </div>
-          )}
+      {reels.length > 0 && (
+        <div className="swipe-row mt-8 grid gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
+          {reels.map(card)}
         </div>
       )}
 
-      {/* Part 2: Horizontal Films & Demos (16:9) */}
-      {displayedFilms.length > 0 && (
-        <div>
-          <div className="mb-8 flex items-center justify-between border-b border-border/50 pb-4">
-            <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground/5 text-foreground">
-                <Film size={14} />
-              </span>
-              <div>
-                <h4 className="font-display text-lg font-bold text-foreground sm:text-xl">
-                  Documentaries & Product Spotlights
-                </h4>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Format 16:9 · Client Stories & Feature Promos
-                </p>
-              </div>
-            </div>
-            <span className="rounded-full border border-border bg-card px-2.5 py-1 font-mono text-[10px] text-muted-foreground">
-              {displayedFilms.length} Films
-            </span>
-          </div>
-
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {displayedFilms.map((v, i) => {
-              const isPlayingInline = inlinePlayingId === v.id;
-
-              return (
-                <motion.div
-                  key={v.id}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-40px" }}
-                  transition={{ duration: 0.5, delay: (i % 6) * 0.05 }}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card transition-all duration-300 hover:border-border hover:shadow-[0_20px_60px_-24px_rgba(0,0,0,0.35)]"
-                >
-                  {/* 16:9 Media container */}
-                  <div className="relative aspect-video w-full overflow-hidden light-drift">
-                    {isPlayingInline ? (
-                      <div className="relative h-full w-full">
-                        <iframe
-                          src={`https://www.youtube.com/embed/${v.id}?autoplay=1&rel=0`}
-                          title={v.title}
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                          className="absolute inset-0 h-full w-full border-0"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setInlinePlayingId(null)}
-                          className="absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-full bg-black/80 px-2.5 py-1 text-[10px] font-mono text-white backdrop-blur hover:bg-black"
-                          title="Stop inline playback"
-                        >
-                          <X size={12} />
-                          <span>Stop</span>
-                        </button>
-                      </div>
-                    ) : (
-                      <div
-                        onClick={() => setInlinePlayingId(v.id)}
-                        className="group/thumb relative h-full w-full cursor-pointer"
-                      >
-                        <img
-                          src={videoThumbnail(v.id)}
-                          alt={v.title}
-                          loading="lazy"
-                          className="absolute inset-0 h-full w-full object-cover grayscale-[15%] transition-all duration-700 group-hover/thumb:scale-105 group-hover/thumb:grayscale-0"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-
-                        {/* Centered Play Pill */}
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <span className="relative inline-flex h-13 w-13 items-center justify-center rounded-full bg-white/95 text-black shadow-lg transition-transform duration-300 group-hover/thumb:scale-110">
-                            <Play size={20} className="translate-x-0.5 fill-black" />
-                            <span className="pulse-ring absolute inset-0 rounded-full" />
-                          </span>
-                        </div>
-
-                        {/* Overlay Badges */}
-                        <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3.5 text-white">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] backdrop-blur">
-                            <span>{v.client}</span>
-                          </span>
-                          <span className="rounded-full bg-black/60 px-2.5 py-1 font-mono text-[10px] tabular-nums backdrop-blur">
-                            {v.len}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Card Meta & Action Bar */}
-                  <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
-                    <div>
-                      <div className="mb-2 flex items-center gap-2">
-                        <span className="rounded-md border border-border bg-foreground/5 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-                          Client Film
-                        </span>
-                        {v.tag && (
-                          <span className="truncate font-mono text-[10px] text-muted-foreground">
-                            {v.tag}
-                          </span>
-                        )}
-                      </div>
-                      <h4 className="font-display text-[15px] font-semibold leading-snug text-foreground line-clamp-2">
-                        {v.title}
-                      </h4>
-                    </div>
-
-                    {/* Card Action Controls */}
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3 text-xs">
-                      <div className="flex items-center gap-1.5">
-                        {isPlayingInline ? (
-                          <button
-                            type="button"
-                            onClick={() => setInlinePlayingId(null)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-foreground/5"
-                          >
-                            <X size={12} />
-                            <span>Stop</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setInlinePlayingId(v.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-foreground/5"
-                            title="Play directly on page"
-                          >
-                            <Play size={11} className="fill-current" />
-                            <span>Play</span>
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => onOpen(v)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-foreground/5"
-                          title="Open full cinema view"
-                        >
-                          <Maximize2 size={11} />
-                          <span>Full View</span>
-                        </button>
-                      </div>
-
-                      <a
-                        href={`https://www.youtube.com/watch?v=${v.id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground transition hover:text-foreground"
-                        title="Download / Watch HD on YouTube"
-                      >
-                        <Download size={11} />
-                        <span>Download / HD</span>
-                      </a>
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
+      {films.length > 0 && (
+        <div className="mt-14 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          {(showAll ? films : films.slice(0, 6)).map(card)}
         </div>
+      )}
+      {films.length > 6 && (
+        <ShowAll
+          open={showAll}
+          label={`Show all ${films.length} films`}
+          onToggle={() => setShowAll(!showAll)}
+        />
       )}
     </section>
   );
@@ -3167,7 +2785,7 @@ function Lightbox({
 
   // Keyboard arrows for prev/next
   useEffect(() => {
-    if (!onNavigate || state.kind !== "image" || !state.list) return;
+    if (!onNavigate || !state.list) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft") {
         e.preventDefault();
@@ -3195,7 +2813,7 @@ function Lightbox({
     preload(state.index - 1);
   }, [state]);
 
-  const hasNav = state.kind === "image" && !!state.list && state.list.length > 1;
+  const hasNav = !!state.list && state.list.length > 1;
 
   return (
     <motion.div
@@ -3276,18 +2894,34 @@ function Lightbox({
           ) : (
             <div
               className={
-                state.item.aspect === "vertical"
-                  ? "relative aspect-[9/16] h-[min(82vh,680px)] w-auto max-w-[90vw] overflow-hidden light-drift"
-                  : "relative aspect-video w-[min(80vw,1000px)] light-drift"
+                state.item.aspect === "portrait"
+                  ? "relative aspect-[4/5] h-[min(70vh,680px)] w-auto max-w-[90vw] overflow-hidden light-drift"
+                  : state.item.aspect === "vertical"
+                    ? "relative aspect-[9/16] h-[min(70vh,680px)] w-auto max-w-[90vw] overflow-hidden light-drift"
+                    : "relative aspect-video w-[min(80vw,1000px)] light-drift"
               }
             >
-              <iframe
-                src={`https://www.youtube.com/embed/${state.item.id}?autoplay=1&rel=0`}
-                title={state.item.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="absolute inset-0 h-full w-full"
-              />
+              {state.item.src ? (
+                <video
+                  key={state.item.id}
+                  src={state.item.src}
+                  poster={state.item.poster}
+                  title={state.item.title}
+                  controls
+                  autoPlay
+                  loop
+                  playsInline
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              ) : (
+                <iframe
+                  src={`https://www.youtube.com/embed/${state.item.id}?autoplay=1&rel=0`}
+                  title={state.item.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="absolute inset-0 h-full w-full"
+                />
+              )}
             </div>
           )}
         </div>
@@ -3346,7 +2980,7 @@ function Lightbox({
                   <MessageCircle size={12} /> Copy title
                 </button>
               </>
-            ) : (
+            ) : state.item.src ? null : (
               <div className="flex flex-wrap items-center gap-2">
                 <a
                   href={

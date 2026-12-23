@@ -1,16 +1,12 @@
+import { CAMPAIGNS, WORDS, socialPosts, type Artwork } from "./studio-work";
+
 export type DesignCategory =
-  | "ALL"
-  | "UI/UX"
-  | "BRANDING"
-  | "SOCIAL & CAMPAIGNS"
-  | "POSTERS"
-  | "EDITORIAL & PRINT"
-  | "DIGITAL DESIGN";
+  "ALL" | "UI/UX" | "BRANDING" | "SOCIAL & CAMPAIGNS" | "POSTERS" | "EDITORIAL & PRINT";
 
 export interface DesignItem {
   id: string;
   title: string;
-  category: "UI/UX" | "BRANDING" | "SOCIAL & CAMPAIGNS" | "POSTERS" | "EDITORIAL & PRINT" | "DIGITAL DESIGN";
+  category: "UI/UX" | "BRANDING" | "SOCIAL & CAMPAIGNS" | "POSTERS" | "EDITORIAL & PRINT";
   subcategory: string;
   type: string;
   ratio: string;
@@ -47,10 +43,9 @@ export const DESIGN_CATEGORIES: { id: DesignCategory; label: string; count?: num
   { id: "SOCIAL & CAMPAIGNS", label: "Social & Campaigns" },
   { id: "POSTERS", label: "Posters" },
   { id: "EDITORIAL & PRINT", label: "Editorial & Print" },
-  { id: "DIGITAL DESIGN", label: "Digital Design" },
 ];
 
-export const ALL_DESIGNS: DesignItem[] = [
+const CURATED_DESIGNS: DesignItem[] = [
   // ==========================================
   // 1. UI/UX / PRODUCT DESIGN (10 items)
   // ==========================================
@@ -223,7 +218,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     subcategory: "Social Campaigns",
     type: "Social Media Campaign",
     client: "Edu Finn",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 2,
     src: getPortfolioAsset("89f4f8_a4af0589cfd549f6a7ce2a3497d6149d~mv2.webp"),
   },
@@ -234,7 +229,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     subcategory: "Campaign Creatives",
     type: "Ad Campaign Creative",
     client: "Edu Finn",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 3,
     src: getPortfolioAsset("89f4f8_4e58e1505f6744aa9e1f6d4a5df21430~mv2.webp"),
   },
@@ -245,7 +240,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     subcategory: "Social Campaigns",
     type: "Social Media Campaign",
     client: "Edu Finn",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 1,
     src: getPortfolioAsset("89f4f8_aa62a2ab35f84cb9951acde0109d01f4~mv2.webp"),
   },
@@ -256,7 +251,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     subcategory: "Campaign Creatives",
     type: "Ad Campaign Creative",
     client: "Edu Finn",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 2,
     src: getPortfolioAsset("89f4f8_b629170411da4f8fba0ab07aa3be3463~mv2.webp"),
   },
@@ -267,7 +262,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     subcategory: "Social Campaigns",
     type: "Social Media Campaign",
     client: "Edu Finn",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 3,
     src: getPortfolioAsset("89f4f8_73ada136934540669bb36f4242bba3fb~mv2.webp"),
   },
@@ -278,7 +273,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     subcategory: "Advertisements",
     type: "Digital Ad Creative",
     client: "SwiftAMS",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 3,
     src: getPortfolioAsset("89f4f8_49ab8aa5cf754e40bab22a91e10124ca~mv2.webp"),
   },
@@ -289,7 +284,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     subcategory: "Advertisements",
     type: "Digital Ad Creative",
     client: "SwiftAMS",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 1,
     src: getPortfolioAsset("89f4f8_c2b6db8b191d4944a9edf3e2845ef76a~mv2.webp"),
   },
@@ -300,7 +295,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     subcategory: "Social Media",
     type: "Social Media Post",
     client: "SwiftAMS",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 2,
     src: getPortfolioAsset("89f4f8_6c619e9ba1264f8080325cc5eeb2bd19~mv2.webp"),
   },
@@ -311,7 +306,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     subcategory: "Social Media",
     type: "Social Media Post",
     client: "SwiftAMS",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 3,
     src: getPortfolioAsset("89f4f8_2f9473d012c34279a0e5a6e51b2037d5~mv2.webp"),
   },
@@ -322,7 +317,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     subcategory: "Campaign Creatives",
     type: "Campaign Creative",
     client: "SwiftAMS",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 1,
     src: getPortfolioAsset("89f4f8_24c8d158f87c476ba2bde790f4a960e4~mv2.webp"),
   },
@@ -336,7 +331,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     category: "POSTERS",
     subcategory: "Event Posters",
     type: "Promotional Poster",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 1,
     src: getPortfolioAsset("89f4f8_e74f93e691cc4b638f128272313101f0~mv2.webp"),
   },
@@ -346,7 +341,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     category: "POSTERS",
     subcategory: "Promotional Posters",
     type: "Promotional Poster",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 2,
     src: getPortfolioAsset("89f4f8_14e3bfee31d448f8a43affc2b3786518~mv2.webp"),
   },
@@ -356,7 +351,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     category: "POSTERS",
     subcategory: "Educational Posters",
     type: "Event Poster",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 3,
     src: getPortfolioAsset("89f4f8_db1fdbbed02e49b484c2c40123b27f17~mv2.webp"),
   },
@@ -366,7 +361,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     category: "POSTERS",
     subcategory: "Promotional Posters",
     type: "Promotional Poster",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 1,
     src: getPortfolioAsset("89f4f8_00ff2189148e488ebc998521e3dfe317~mv2.webp"),
   },
@@ -376,7 +371,7 @@ export const ALL_DESIGNS: DesignItem[] = [
     category: "POSTERS",
     subcategory: "Event Posters",
     type: "Event Poster",
-    ratio: "aspect-[4/5]",
+    ratio: "aspect-square",
     variant: 2,
     src: getPortfolioAsset("89f4f8_edceec8f9b084ae1af021b97dd94da59~mv2.webp"),
   },
@@ -642,83 +637,38 @@ export const ALL_DESIGNS: DesignItem[] = [
   },
 
   // ==========================================
-  // 6. DIGITAL DESIGN (Marketing Banners & Creatives - 7 items)
   // ==========================================
-  {
-    id: "dig-1",
-    title: "Digital Product Showcase · High-Impact Marketing Banner",
-    category: "DIGITAL DESIGN",
-    subcategory: "Banners",
-    type: "Digital Banner",
-    client: "Digital Cappuccino",
-    ratio: "aspect-[4/5]",
-    variant: 1,
-    src: getPortfolioAsset("89f4f8_14e3bfee31d448f8a43affc2b3786518~mv2.webp"),
-  },
-  {
-    id: "dig-2",
-    title: "Promotional Marketing Creative · High-Conversion Ad",
-    category: "DIGITAL DESIGN",
-    subcategory: "Marketing Graphics",
-    type: "Digital Creative",
-    client: "Digital Cappuccino",
-    ratio: "aspect-[4/5]",
-    variant: 2,
-    src: getPortfolioAsset("89f4f8_00ff2189148e488ebc998521e3dfe317~mv2.webp"),
-  },
-  {
-    id: "dig-3",
-    title: "SaaS Platform Ad Banner · Performance Marketing",
-    category: "DIGITAL DESIGN",
-    subcategory: "Banners",
-    type: "Ad Banner",
-    client: "SwiftAMS",
-    ratio: "aspect-[4/5]",
-    variant: 3,
-    src: getPortfolioAsset("89f4f8_49ab8aa5cf754e40bab22a91e10124ca~mv2.webp"),
-  },
-  {
-    id: "dig-4",
-    title: "Feature Launch Graphic · Multi-Channel Promotion",
-    category: "DIGITAL DESIGN",
-    subcategory: "Digital Creatives",
-    type: "Digital Creative",
-    client: "SwiftAMS",
-    ratio: "aspect-[4/5]",
-    variant: 1,
-    src: getPortfolioAsset("89f4f8_c2b6db8b191d4944a9edf3e2845ef76a~mv2.webp"),
-  },
-  {
-    id: "dig-5",
-    title: "European Higher Ed Digital Banner · Student Reach",
-    category: "DIGITAL DESIGN",
-    subcategory: "Banners",
-    type: "Digital Banner",
-    client: "Edu Finn",
-    ratio: "aspect-[4/5]",
-    variant: 2,
-    src: getPortfolioAsset("89f4f8_a4af0589cfd549f6a7ce2a3497d6149d~mv2.webp"),
-  },
-  {
-    id: "dig-6",
-    title: "Partner University Digital Announcement · Web Banner",
-    category: "DIGITAL DESIGN",
-    subcategory: "Marketing Graphics",
-    type: "Marketing Graphic",
-    client: "Edu Finn",
-    ratio: "aspect-[4/5]",
-    variant: 3,
-    src: getPortfolioAsset("89f4f8_4e58e1505f6744aa9e1f6d4a5df21430~mv2.webp"),
-  },
-  {
-    id: "dig-7",
-    title: "Educational Expo Digital Creative · Social Promotion",
-    category: "DIGITAL DESIGN",
-    subcategory: "Digital Creatives",
-    type: "Social Ad Creative",
-    client: "Edu Finn",
-    ratio: "aspect-[4/5]",
-    variant: 1,
-    src: getPortfolioAsset("89f4f8_73ada136934540669bb36f4242bba3fb~mv2.webp"),
-  },
+];
+
+const toDesigns = (
+  items: Artwork[],
+  category: DesignItem["category"],
+  subcategory: string,
+  type: string,
+  ratio: string,
+): DesignItem[] =>
+  items.map((a) => ({ id: a.id, title: a.label, category, subcategory, type, ratio, src: a.src }));
+
+const posts = (shape: "portrait" | "square") =>
+  toDesigns(
+    [...socialPosts("swiftams", shape), ...socialPosts("edufinn", shape)],
+    "SOCIAL & CAMPAIGNS",
+    "Social Media",
+    "Social Media Post",
+    shape === "square" ? "aspect-square" : "aspect-[4/5]",
+  );
+
+/** The whole archive: newest campaigns first, then everything in its own category. */
+export const ALL_DESIGNS: DesignItem[] = [
+  ...toDesigns(
+    CAMPAIGNS.flatMap((c) => c.slides),
+    "SOCIAL & CAMPAIGNS",
+    "Campaign Creatives",
+    "Real Estate Campaign",
+    "aspect-[4/5]",
+  ),
+  ...toDesigns(WORDS, "POSTERS", "Educational Posters", "Poster Series", "aspect-[4/5]"),
+  ...posts("portrait"),
+  ...posts("square"),
+  ...CURATED_DESIGNS,
 ];

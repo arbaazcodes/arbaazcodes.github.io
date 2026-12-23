@@ -9,16 +9,11 @@ import {
   FileText,
   Play,
   MessageSquare,
-  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Download,
   MessageCircle,
   Palette,
-  Sparkles,
-  Layers,
-  Layout,
-  ExternalLink,
 } from "lucide-react";
 import {
   ALL_DESIGNS,
@@ -26,6 +21,7 @@ import {
   type DesignCategory,
   type DesignItem,
 } from "../data/designs-data";
+import { gridSrc } from "../data/studio-work";
 import { WHATSAPP_PHONE } from "./index";
 
 export const Route = createFileRoute("/all-designs")({
@@ -401,7 +397,7 @@ function AllDesignsPage() {
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 auto-rows-max"
+          className="grid grid-cols-2 items-start gap-x-3 gap-y-7 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4"
         >
           {filteredItems.map((item, index) => {
             return (
@@ -412,64 +408,23 @@ function AllDesignsPage() {
                 viewport={{ once: true, margin: "-40px" }}
                 transition={{ duration: 0.45, delay: (index % 6) * 0.04 }}
                 onClick={() => setLightboxIndex(index)}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border/60 bg-card transition-all duration-300 hover:border-highlight/80 hover:shadow-[0_16px_40px_-20px_rgba(0,0,0,0.3)] cursor-pointer"
+                className="group cursor-pointer"
               >
-                {/* Media Container with natural ratio preservation */}
                 <div
-                  className={`relative w-full ${item.ratio} overflow-hidden bg-black/5 dark:bg-black/40 flex items-center justify-center p-3`}
+                  className={`relative w-full ${item.ratio} flex items-center justify-center overflow-hidden rounded-[20px] bg-muted`}
                 >
                   <img
-                    src={item.src}
+                    src={gridSrc(item.src)}
                     alt={item.title}
                     loading="lazy"
                     decoding="async"
-                    className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                    className="h-full w-full object-contain transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
-
-                  {/* Top pill badges */}
-                  <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3 pointer-events-none">
-                    <span className="rounded-md border border-border/70 bg-background/85 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-foreground backdrop-blur-sm shadow-sm">
-                      {item.subcategory}
-                    </span>
-                    {item.client && (
-                      <span className="rounded-md bg-foreground/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
-                        {item.client}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Hover Quick Overlay Pill */}
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity duration-300 group-hover:opacity-100 pointer-events-none">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-black shadow-lg">
-                      <ExternalLink size={11} />
-                      View Full
-                    </span>
-                  </div>
                 </div>
-
-                {/* Card Meta Footer */}
-                <div className="flex flex-col justify-between border-t border-border/50 p-4 bg-surface/40">
-                  <div>
-                    <div className="mb-1 flex items-center justify-between gap-2">
-                      <span className="font-mono text-[9.5px] uppercase tracking-wider text-highlight font-semibold">
-                        {item.category}
-                      </span>
-                      <span className="font-mono text-[9px] text-muted-foreground truncate">
-                        {item.type}
-                      </span>
-                    </div>
-                    <h3 className="font-display text-sm font-semibold text-foreground leading-snug line-clamp-2">
-                      {item.title}
-                    </h3>
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between border-t border-border/40 pt-2 text-[10px] font-mono text-muted-foreground">
-                    <span>Inspect</span>
-                    <span className="text-highlight group-hover:translate-x-0.5 transition-transform">
-                      ↗
-                    </span>
-                  </div>
-                </div>
+                <h3 className="mt-3 line-clamp-1 px-1 text-[15px] font-semibold text-foreground">
+                  {item.title}
+                </h3>
+                <p className="px-1 text-[13px] text-muted-foreground">{item.type}</p>
               </motion.div>
             );
           })}

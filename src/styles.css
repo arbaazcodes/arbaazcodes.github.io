@@ -208,8 +208,8 @@
 
 @utility apple-glass {
   background: color-mix(in oklab, var(--color-background) 72%, transparent);
+  /* No -webkit- copy: the minifier would then drop the standard property. */
   backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 
 @utility glow-ring {
@@ -479,5 +479,69 @@
 @media (prefers-reduced-motion: reduce) {
   .light-drift {
     animation: none;
+  }
+}
+
+/* Reel strip: runs past the page edge so the next film peeks in. */
+.reel-strip {
+  scrollbar-width: none;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: max(1rem, calc(50vw - 536px));
+  scroll-padding-inline: max(1rem, calc(50vw - 536px));
+}
+.reel-strip::-webkit-scrollbar {
+  display: none;
+}
+
+/* Skill ribbon: one continuous line, paused on hover. */
+@keyframes ribbon {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.ribbon {
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.ribbon-track {
+  animation: ribbon 48s linear infinite;
+}
+.ribbon[data-reverse] .ribbon-track {
+  animation-direction: reverse;
+}
+.ribbon:hover .ribbon-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ribbon {
+    mask-image: none;
+    overflow-x: auto;
+  }
+  .ribbon-track {
+    animation: none;
+  }
+}
+
+/* On phones, overview rows swipe sideways instead of stacking for miles. */
+@media (max-width: 639px) {
+  .swipe-row {
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    /* Room for the reveal animation, so the row never scrolls up and down. */
+    overflow-y: hidden;
+    padding-bottom: 3rem;
+    margin-bottom: -3rem;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    scroll-padding-inline: 1rem;
+  }
+  .swipe-row::-webkit-scrollbar {
+    display: none;
+  }
+  .swipe-row > * {
+    flex: 0 0 64%;
+    scroll-snap-align: start;
   }
 }
